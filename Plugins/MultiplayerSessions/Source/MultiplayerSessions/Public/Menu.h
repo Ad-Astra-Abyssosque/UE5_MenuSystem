@@ -6,6 +6,10 @@
 #include "Blueprint/UserWidget.h"
 #include "Menu.generated.h"
 
+
+class UButton;
+class UMultiplayerSessionsSubsystem;
+
 /**
  * 
  */
@@ -16,5 +20,36 @@ class MULTIPLAYERSESSIONS_API UMenu : public UUserWidget
 public:
 	
 	UFUNCTION(BlueprintCallable)
-	void MenuSetup();
+	void MenuSetup(int32 NumPublicConnections_ = 4, FString MatchType_ = FString(TEXT("FreeForAll")));
+	
+protected:
+
+	virtual bool Initialize() override;
+	
+	// 弹幕说BeginDestroy和NativeDestruct都行，但前者延迟更低，此处待学习
+	// 也有说BeginDestroy不行的
+	virtual void NativeDestruct() override;
+
+private:
+
+	UPROPERTY(meta = (BindWidget))
+	UButton* HostButton;
+
+	UPROPERTY(meta = (BindWidget))
+	UButton* JoinButton;
+
+	UFUNCTION()
+	void OnHostButtonClicked();
+
+	UFUNCTION()
+	void OnJoinButtonClicked();
+	
+	void MenuTeardown();
+
+	// The subsystem designed to handle all online session functionality
+	UMultiplayerSessionsSubsystem* MultiplayerSessionsSubsystem;
+	
+	int32 NumPublicConnections = 4;
+	
+	FString MatchType = FString(TEXT("FreeForAll"));
 };

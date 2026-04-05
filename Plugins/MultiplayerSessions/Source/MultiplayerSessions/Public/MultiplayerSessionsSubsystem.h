@@ -7,6 +7,8 @@
 #include "Interfaces/OnlineSessionInterface.h"
 #include "MultiplayerSessionsSubsystem.generated.h"
 
+
+
 /**
  * 
  */
@@ -44,6 +46,8 @@ protected:
 	
 private:
 	IOnlineSessionPtr SessionInterface;
+	
+	TSharedPtr<FOnlineSessionSettings> LastSessionSettings;
 	
 	// Create
 	FOnCreateSessionCompleteDelegate CreateSessionCompleteDelegate;
