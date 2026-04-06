@@ -22,7 +22,11 @@ UMultiplayerSessionsSubsystem::UMultiplayerSessionsSubsystem():
 
 void UMultiplayerSessionsSubsystem::CreateSession(int32 NumPublicConnections, FString MatchType)
 {
-	if (!SessionInterface.IsValid()) { return; }
+	if (!SessionInterface.IsValid())
+	{
+		MultiplayerOnCreateSessionComplete.Broadcast(false);
+		return;
+	}
 	
 	// Destroy session if already exist
 	auto ExistingSession = SessionInterface->GetNamedSession(NAME_GameSession);
@@ -50,7 +54,13 @@ void UMultiplayerSessionsSubsystem::CreateSession(int32 NumPublicConnections, FS
 	if (!SessionInterface->CreateSession(*LocalPlayer->GetPreferredUniqueNetId(), NAME_GameSession, *LastSessionSettings))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Failed to create session %s"), *MatchType);
+		// 立即返回 false，这表示“创建请求连发都没发出去”或者前置条件就没满足
+		// 并不会触发后续的OnCreateSessionComplete回调
+		// 因此此处clear和broadcast并不重复
 		SessionInterface->ClearOnCreateSessionCompleteDelegate_Handle(CreateSessionCompleteDelegateHandle);
+		
+		// Broadcast own delegate
+		MultiplayerOnCreateSessionComplete.Broadcast(false);
 	}
 	
 	
@@ -74,37 +84,12 @@ void UMultiplayerSessionsSubsystem::StartSession()
 
 void UMultiplayerSessionsSubsystem::OnCreateSessionComplete(FName SessionName, bool bWasSuccessful)
 {
-	SessionInterface->ClearOnCreateSessionCompleteDelegate_Handle(CreateSessionCompleteDelegateHandle);
-	if (bWasSuccessful)
+	if (SessionInterface)
 	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				-1,
-				15.f,
-				FColor::Blue,
-				FString::Printf(TEXT("00000 Created session: %s"), *SessionName.ToString())
-			);
-		}
-		UWorld* World = GetWorld();
-		if (World)
-		{
-			World->ServerTravel(FString("/Game/ThirdPerson/Maps/Lobby?listen"), true);
-			
-		}
+		SessionInterface->ClearOnCreateSessionCompleteDelegate_Handle(CreateSessionCompleteDelegateHandle);
 	}
-	else
-	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				-1,
-				15.f,
-				FColor::Red,
-				FString(TEXT("Failed to create session!"))
-			);
-		}
-	}
+	
+	MultiplayerOnCreateSessionComplete.Broadcast(bWasSuccessful);
 }
 
 void UMultiplayerSessionsSubsystem::OnFindSessionsComplete(bool bWasSuccessful)
