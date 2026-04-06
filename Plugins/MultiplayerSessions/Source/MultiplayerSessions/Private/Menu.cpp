@@ -4,6 +4,9 @@
 #include "Menu.h"
 #include "MultiplayerSessionsSubsystem.h"
 #include "Components/Button.h"
+#include  "OnlineSessionSettings.h"
+#include "OnlineSubsystem.h"
+
 
 
 void UMenu::MenuSetup(int32 NumPublicConnections_, FString MatchType_)
@@ -104,10 +107,84 @@ void UMenu::OnCreateSession(bool bWasSuccessful)
 
 void UMenu::OnFindSessions(const TArray<FOnlineSessionSearchResult>& SessionResults, bool bWasSuccessful)
 {
+	UE_LOG(LogTemp, Warning, TEXT("OnFindSessionComplete: Success=%d"), bWasSuccessful ? 1 : 0);
+	if (!MultiplayerSessionsSubsystem)
+	{
+		return;
+	}
+	
+	UE_LOG(LogTemp, Warning, TEXT("SearchResults Num = %d"), SessionResults.Num());
+	for (auto Result : SessionResults)
+	{
+		FString Id = Result.GetSessionIdStr();
+		FString User = Result.Session.OwningUserName;
+		FString SettingsValue;
+		Result.Session.SessionSettings.Get(FName("MatchType"), SettingsValue);
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(
+				-1,
+				15.f,
+				FColor::Cyan,
+				FString::Printf(TEXT("Id: %s, User: %s"), *Id, *User)
+			);
+		}
+		if (SettingsValue == MatchType)
+		{
+			if (GEngine)
+			{
+				GEngine->AddOnScreenDebugMessage(
+					-1,
+					15.f,
+					FColor::Cyan,
+					FString::Printf(TEXT("Joining Match Type: %s"), *SettingsValue)
+				);
+			}
+			MultiplayerSessionsSubsystem->JoinSession(Result);
+			break;
+		}
+	}
+	UE_LOG(LogTemp, Warning, TEXT("OnFindSessionComplete2"));
 }
 
 void UMenu::OnJoinSession(EOnJoinSessionCompleteResult::Type Result)
 {
+	// 调用者来自MultiplayerSessionsSubsystem调用SessionInterface->JoinSession之后
+	// 这只是调用接口在”网络层面“加入了session，加入session后要做什么工作，由回调者决定
+	// Menu选择的实现是ClientTravel到大厅。
+	// 未来你可以选择：切换到房间界面（CF、文明6加入房间），进入试玩靶场（绝地求生）等等实现方式
+	if (Result != EOnJoinSessionCompleteResult::Success)
+	{
+		return;
+	}
+	
+	if (IOnlineSubsystem* Subsystem = IOnlineSubsystem::Get())
+	{
+		IOnlineSessionPtr SessionInterface = Subsystem->GetSessionInterface();
+		if (SessionInterface.IsValid())
+		{
+			FString Address;
+			if (SessionInterface->GetResolvedConnectString(NAME_GameSession, Address))
+			{
+				if (GEngine)
+				{
+					GEngine->AddOnScreenDebugMessage(
+						-1,
+						15.f,
+						FColor::Yellow,
+						FString::Printf(TEXT("Connect string: %s"), *Address)
+					);
+				}
+
+				APlayerController* PlayerController = GetGameInstance()->GetFirstLocalPlayerController();
+				if (PlayerController)
+				{
+					PlayerController->ClientTravel(Address, ETravelType::TRAVEL_Absolute);
+				}
+			}
+		}
+		
+	}
 }
 
 void UMenu::OnDestroySession(bool bWasSuccessful)
@@ -131,7 +208,10 @@ void UMenu::OnHostButtonClicked()
 
 void UMenu::OnJoinButtonClicked()
 {
-	
+	if (MultiplayerSessionsSubsystem)
+	{
+		MultiplayerSessionsSubsystem->FindSessions(10000);
+	}
 }
 
 void UMenu::MenuTeardown()

@@ -28,7 +28,7 @@ public:
 	
 	void FindSessions(int32 MaxSearchResults);
 	
-	void JoinSessions(const FOnlineSessionSearchResult& SessionSearchResult);
+	void JoinSession(const FOnlineSessionSearchResult& SessionSearchResult);
 	
 	void DestroySession();
 	
@@ -57,6 +57,8 @@ private:
 	IOnlineSessionPtr SessionInterface;
 	
 	TSharedPtr<FOnlineSessionSettings> LastSessionSettings;
+	
+	TSharedPtr<FOnlineSessionSearch> LastSessionSearch;
 	
 	// Create
 	FOnCreateSessionCompleteDelegate CreateSessionCompleteDelegate;
