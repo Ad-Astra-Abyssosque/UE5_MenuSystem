@@ -9,10 +9,11 @@
 
 
 
-void UMenu::MenuSetup(int32 NumPublicConnections_, FString MatchType_)
+void UMenu::MenuSetup(FString LobbyPath, int32 NumPublicConnections_, FString MatchType_)
 {
 	NumPublicConnections = NumPublicConnections_;
 	MatchType = MatchType_;
+	PathToLobby = FString::Printf(TEXT("%s?listen"), *LobbyPath);
 	
 	AddToViewport();
 	SetVisibility(ESlateVisibility::Visible);
@@ -87,7 +88,7 @@ void UMenu::OnCreateSession(bool bWasSuccessful)
 		UWorld* World = GetWorld();
 		if (World)
 		{
-			World->ServerTravel(FString("/Game/ThirdPerson/Maps/Lobby?listen"), true);
+			World->ServerTravel(PathToLobby, true);
 			
 		}
 	}
@@ -102,6 +103,7 @@ void UMenu::OnCreateSession(bool bWasSuccessful)
 				FString(TEXT("Failed to create session!"))
 			);
 		}
+		HostButton->SetIsEnabled(true);
 	}
 }
 
@@ -144,6 +146,11 @@ void UMenu::OnFindSessions(const TArray<FOnlineSessionSearchResult>& SessionResu
 			break;
 		}
 	}
+	
+	if (!bWasSuccessful || SessionResults.Num() == 0)
+	{
+		JoinButton->SetIsEnabled(true);
+	}
 	UE_LOG(LogTemp, Warning, TEXT("OnFindSessionComplete2"));
 }
 
@@ -155,6 +162,7 @@ void UMenu::OnJoinSession(EOnJoinSessionCompleteResult::Type Result)
 	// 未来你可以选择：切换到房间界面（CF、文明6加入房间），进入试玩靶场（绝地求生）等等实现方式
 	if (Result != EOnJoinSessionCompleteResult::Success)
 	{
+		JoinButton->SetIsEnabled(true);
 		return;
 	}
 	
@@ -198,6 +206,7 @@ void UMenu::OnStartSession(bool bWasSuccessful)
 
 void UMenu::OnHostButtonClicked()
 {
+	HostButton->SetIsEnabled(false);
 	if (MultiplayerSessionsSubsystem)
 	{
 		MultiplayerSessionsSubsystem->CreateSession(NumPublicConnections, MatchType);
@@ -208,6 +217,7 @@ void UMenu::OnHostButtonClicked()
 
 void UMenu::OnJoinButtonClicked()
 {
+	JoinButton->SetIsEnabled(false);
 	if (MultiplayerSessionsSubsystem)
 	{
 		MultiplayerSessionsSubsystem->FindSessions(10000);

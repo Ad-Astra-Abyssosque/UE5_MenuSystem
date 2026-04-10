@@ -21,7 +21,9 @@ class MULTIPLAYERSESSIONS_API UMenu : public UUserWidget
 public:
 	
 	UFUNCTION(BlueprintCallable)
-	void MenuSetup(int32 NumPublicConnections_ = 4, FString MatchType_ = FString(TEXT("FreeForAll")));
+	void MenuSetup(FString LobbyPath = FString(TEXT("/Game/ThirdPerson/Maps/Lobby")), 
+					int32 NumPublicConnections_ = 4, 
+					FString MatchType_ = FString(TEXT("FreeForAll")));
 	
 protected:
 
@@ -67,4 +69,6 @@ private:
 	int32 NumPublicConnections = 4;
 	
 	FString MatchType = FString(TEXT("FreeForAll"));
+	
+	FString PathToLobby;
 };

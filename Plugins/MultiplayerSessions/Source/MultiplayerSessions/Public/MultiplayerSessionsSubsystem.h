@@ -40,7 +40,7 @@ public:
 	FMultiplayerOnJoinSessionComplete MultiplayerOnJoinSessionComplete;
 	FMultiplayerOnDestroySessionComplete MultiplayerOnDestroySessionComplete;
 	FMultiplayerOnStartSessionComplete MultiplayerOnStartSessionComplete;
-	
+
 protected:
 	void OnCreateSessionComplete(FName SessionName, bool bWasSuccessful);
 	
@@ -59,6 +59,10 @@ private:
 	TSharedPtr<FOnlineSessionSettings> LastSessionSettings;
 	
 	TSharedPtr<FOnlineSessionSearch> LastSessionSearch;
+	
+	bool bCreateSessionOnDestroy = false;
+	int32 LastNumPublicConnections;
+	FString LastMatchType;
 	
 	// Create
 	FOnCreateSessionCompleteDelegate CreateSessionCompleteDelegate;
